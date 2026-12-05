@@ -191,11 +191,17 @@ impl DeconzAdapter {
             .and_then(|v| <[u8; 2]>::try_from(v.as_slice()).ok())
             .map(u16::from_le_bytes)
             .unwrap_or(0);
+        // Clear any retained setting so firmware answers Node_Desc_req.
         if let Err(e) = deconz
-            .write_parameter(param::APP_ZDP_RESPONSE_HANDLING, &1u16.to_le_bytes())
+            .write_parameter(param::APP_ZDP_RESPONSE_HANDLING, &0u16.to_le_bytes())
             .await
         {
-            tracing::debug!(error = %e, "ZDP response handling");
+            tracing::warn!(
+                firmware = %v.text(),
+                parameter = format_args!("{:#04x}", param::APP_ZDP_RESPONSE_HANDLING),
+                error = %e,
+                "could not clear APP_ZDP_RESPONSE_HANDLING"
+            );
         }
         let shared = Arc::new(Shared {
             net: watch::channel(net_state::OFFLINE).0,
