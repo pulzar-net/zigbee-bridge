@@ -64,7 +64,10 @@ pub mod param {
     pub const WATCHDOG_TTL: u8 = 0x26;
     /// Outgoing network frame counter (u32).
     pub const NWK_FRAME_COUNTER: u8 = 0x27;
-    /// Pass ZDP responses to the host (u16).
+    /// Application ZDP response handling (u16).
+    ///
+    /// On RaspBee II firmware 0x26780700, the value 1 hands
+    /// `Node_Desc_req` for the coordinator to the application.
     pub const APP_ZDP_RESPONSE_HANDLING: u8 = 0x28;
 }
 

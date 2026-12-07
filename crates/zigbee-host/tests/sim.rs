@@ -5,10 +5,12 @@
 use std::time::Duration;
 
 use tokio::sync::mpsc::UnboundedReceiver;
+use zigbee_deconz::client::Deconz;
+use zigbee_deconz::ids::param;
 use zigbee_host::probe::NcpKind;
 use zigbee_host::{
-    random_network, AnyAdapter, Backup, Host, HostConfig, HostError, HostEvent, InterviewStage,
-    JoinPolicy, NetworkSettings, StartMode, StartOutcome,
+    random_network, AnyAdapter, Backup, DeconzAdapter, Host, HostConfig, HostError, HostEvent,
+    InterviewStage, JoinPolicy, NetworkSettings, StartMode, StartOutcome,
 };
 use zigbee_primitives::Ieee;
 use zigbee_sim::{SimConfig, SimDevice, SimNcp, Simulator};
@@ -575,6 +577,48 @@ async fn install_code_only_and_legacy_policies() {
         assert_eq!(removed, TH);
         assert!(host.device(TH).is_none());
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deconz_connect_restores_firmware_zdp_handling() {
+    let sim = sim(SimNcp::Deconz, vec![]);
+    let open_port = || {
+        let (host_io, ncp_io) = tokio::io::duplex(4096);
+        let sim = sim.clone();
+        let served = tokio::spawn(async move {
+            let _ = sim.serve(ncp_io).await;
+        });
+        (host_io, served)
+    };
+    let wait_for_close = |served: tokio::task::JoinHandle<()>| async {
+        tokio::time::timeout(Duration::from_secs(2), served)
+            .await
+            .expect("the deCONZ connection left the port open")
+            .unwrap();
+    };
+    let parameter = param::APP_ZDP_RESPONSE_HANDLING;
+
+    // Simulate a setting retained from an earlier host connection.
+    let (io, served) = open_port();
+    let (client, _) = Deconz::start(io, Default::default()).await.unwrap();
+    client
+        .write_parameter(parameter, &1u16.to_le_bytes())
+        .await
+        .unwrap();
+    assert_eq!(client.read_parameter(parameter, &[]).await.unwrap(), [1, 0]);
+    drop(client);
+    wait_for_close(served).await;
+
+    let (io, served) = open_port();
+    let connection = DeconzAdapter::connect(io, Default::default())
+        .await
+        .unwrap();
+    drop(connection);
+    wait_for_close(served).await;
+
+    let (io, _) = open_port();
+    let (client, _) = Deconz::start(io, Default::default()).await.unwrap();
+    assert_eq!(client.read_parameter(parameter, &[]).await.unwrap(), [0, 0]);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
