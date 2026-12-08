@@ -511,15 +511,13 @@ impl EzspAdapter {
 
     /// A transient key for a joining device; [`Ieee::ZERO`] means any device.
     async fn add_transient_key(&self, ieee: Ieee, key: Key) -> Result<(), HostError> {
+        // EmberZNet spells "any device" as all ones, 6.x and 7.x alike
+        // (zigbee-herdsman's BLANK_EUI64). All zeros matched nobody on 7.x,
+        // so every joiner using the default key re-associated forever.
+        let ieee = if ieee == Ieee::ZERO { Ieee::UNSET } else { ieee };
         if self.ezsp.version().sec_man() {
             self.ok(Command::ImportTransientKey { ieee, key }).await
         } else {
-            // EmberZNet 6.x spells "any device" as all ones.
-            let ieee = if ieee == Ieee::ZERO {
-                Ieee::UNSET
-            } else {
-                ieee
-            };
             self.ok(Command::AddTransientLinkKey { ieee, key }).await
         }
     }
