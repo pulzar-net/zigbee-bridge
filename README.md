@@ -16,9 +16,9 @@ and the stack under 16 MB of memory with 200 devices, so it fits on routers
 and small gateways as well as on a Raspberry Pi or a server. The same stack is a set of library crates for
 anyone building their own Zigbee software in Rust.
 
-It exists because the established Zigbee stacks need a Node.js or Python
-runtime, and there was no complete, embeddable Zigbee coordinator stack in
-Rust.
+It exists to run Zigbee on low-power devices without Node.js or Python. The
+established Zigbee stacks need one of those runtimes, which is too much for
+the routers and small gateways this is meant for.
 
 **[Documentation](https://oss.pulzr.net/zigbee-bridge/)** |
 **[Quick start](#quick-start)** |
