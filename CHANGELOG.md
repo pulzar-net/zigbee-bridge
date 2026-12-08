@@ -6,6 +6,16 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-08
+
+### Fixed
+
+- EZSP 13 and later: permit joining imported the well-known link key for
+  "any device" with an all-zeros address, which EmberZNet matches to nobody.
+  It is all ones (as zigbee-herdsman's BLANK_EUI64), so devices joining with
+  the default key can decrypt the network key instead of re-associating every
+  few seconds.
+
 ## [0.3.0] - 2026-11-20
 
 The first release on crates.io.

@@ -632,6 +632,9 @@ fn describe(p: &NetworkParameters) -> String {
     )
 }
 
+/// The transient-key address EmberZNet reads as "any joining device".
+const ANY_JOINER: Ieee = Ieee::UNSET;
+
 fn random_key() -> Result<Key, HostError> {
     let mut k = [0u8; 16];
     getrandom::fill(&mut k).map_err(|e| HostError::Io(format!("random: {e}")))?;
@@ -712,9 +715,12 @@ impl Adapter for EzspAdapter {
     async fn permit_join(&self, seconds: u8, join: &JoinPolicy) -> Result<(), HostError> {
         if seconds > 0 {
             if !join.install_code_only {
-                // The well-known key for any device, while open.
+                // The well-known key for any device, while open. EmberZNet's
+                // "any device" is all ones (zigbee-herdsman's BLANK_EUI64);
+                // all zeros matched nobody, so the network key went out under
+                // the hashed TC key and every joiner gave up and re-associated.
                 self.ok(Command::ImportTransientKey {
-                    ieee: Ieee::ZERO,
+                    ieee: ANY_JOINER,
                     key: Key::ZIGBEE_ALLIANCE_09,
                 })
                 .await?;
@@ -979,4 +985,14 @@ pub fn random_network(channel: u8) -> Result<NetworkSettings, HostError> {
         network_key: random_key()?,
         tx_power: None,
     })
+}
+
+#[cfg(test)]
+mod any_joiner_tests {
+    use super::*;
+
+    #[test]
+    fn any_joiner_is_all_ones() {
+        assert_eq!(ANY_JOINER, Ieee(u64::MAX));
+    }
 }

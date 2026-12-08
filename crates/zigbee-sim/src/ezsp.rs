@@ -402,7 +402,9 @@ impl EzspFront {
                 status(fid::CLEAR_KEY_TABLE, ok)
             }
             Command::ImportTransientKey { ieee, key } => {
-                if ieee == Ieee::ZERO {
+                // EmberZNet's "any joining device" is all ones; all zeros is
+                // an address like any other and matches nobody.
+                if ieee == Ieee::UNSET {
                     mesh.well_known_ok = key == Key::ZIGBEE_ALLIANCE_09;
                 } else {
                     mesh.join_keys.insert(ieee, key);
