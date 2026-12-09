@@ -74,8 +74,12 @@ without pairing devices again:
    OpenWrt script restart it; if you run it by hand, start it again.
 4. On the next start it restores the network: PAN ids, channel, network key,
    link keys, and the network frame counter advanced past anything the old
-   coordinator could have sent (by 100,000), so devices accept the new coordinator's
-   frames.
+   coordinator could have sent (by 100,000, up to a multiple of 4096), so
+   devices accept the new coordinator's frames. On EmberZNet it then exits
+   with status 75 once more and resumes the network on the start after:
+   EmberZNet only stores a restored frame counter once it has resumed the
+   network, and without that step a later restart would take the counter
+   back below frames the devices have already heard.
 
 Devices then talk to the new coordinator as if nothing happened. Sleepy end
 devices may take until their next wake-up to show up again.

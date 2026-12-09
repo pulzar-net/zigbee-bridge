@@ -604,6 +604,18 @@ impl EzspAdapter {
         Ok(())
     }
 
+    /// The NCP holds the backup's network, resumed by networkInit at or past
+    /// the counter a restore gives it: the start after a restore's reset.
+    async fn resumed_restore(&self, backup: &Backup) -> Result<bool, HostError> {
+        let (node_type, p) = self.network_parameters().await?;
+        let same = node_type == ids::node_type::COORDINATOR
+            && p.pan_id == backup.pan_id
+            && p.extended_pan_id == backup.extended_pan_id
+            && self.eui64().await? == backup.coordinator_ieee
+            && self.export_key(ids::key_type::NETWORK).await? == backup.network_key.key;
+        Ok(same && self.network_key_counters().await?.1 >= backup.restore_frame_counter())
+    }
+
     async fn restore(&self, backup: &Backup) -> Result<(), HostError> {
         let ieee = self.eui64().await?;
         if ieee != backup.coordinator_ieee {
@@ -779,10 +791,21 @@ impl Adapter for EzspAdapter {
         match mode {
             StartMode::Restore(backup) => {
                 if has_network {
+                    if self.resumed_restore(&backup).await? {
+                        return Ok((StartOutcome::Restored, self.after_up(None).await?));
+                    }
                     self.leave_network().await?;
                 }
                 self.restore(&backup).await?;
-                Ok((StartOutcome::Restored, self.after_up(None).await?))
+                // EmberZNet keeps a counter given by setValue only once
+                // networkInit has resumed the network: the session that
+                // formNetwork starts never stores its progress, so the next
+                // reset sends the counter back below frames every device has
+                // heard, and they drop the coordinator's frames as replays
+                // (Bench Opal, 9 Dec 2026: 1016690 to 1015808, its sleepy
+                // sensor orphaned). A reset now, before devices hear much,
+                // and the next start resumes it.
+                Err(HostError::RestartRequired)
             }
             StartMode::Normal {
                 settings,

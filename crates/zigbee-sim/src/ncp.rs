@@ -293,6 +293,14 @@ impl Simulator {
         }
     }
 
+    /// The coordinator sends `frames` frames of its own (link status,
+    /// routing, broadcasts): its outgoing NWK frame counter moves on.
+    pub fn advance_frame_counter(&self, frames: u32) {
+        if let Some(n) = lock(&self.state).mesh.network.as_mut() {
+            n.frame_counter = n.frame_counter.wrapping_add(frames);
+        }
+    }
+
     /// A device leaves the network by itself.
     pub fn leave(&self, ieee: Ieee) {
         lock(&self.state).mesh.leave_device(ieee);

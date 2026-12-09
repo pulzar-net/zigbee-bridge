@@ -84,8 +84,27 @@ pub(crate) struct EzspFront {
     pub custom_eui: Option<Ieee>,
     pub custom_eui_pending: Option<Ieee>,
     pub pending_frame_counter: Option<u32>,
+    /// The NWK frame counter as the stack keeps it in NVM3, in 4096 steps.
+    pub nonce: Nonce,
     pub endpoints: Vec<u8>,
 }
+
+/// How EmberZNet (7.4.5, EZSP 13) keeps the outgoing NWK frame counter
+/// across resets: a 4096 boundary in a token, the next one written as the
+/// counter crosses it, and `networkInit` resuming one step above. A network
+/// formed on a counter given by `setValue` (a restore) stores that counter
+/// rounded down and never moves it on until a `networkInit`, so a reset
+/// sends the counter back below frames the devices have already heard
+/// (Bench Opal, 9 Dec 2026).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Nonce {
+    /// Written as the counter crosses each boundary.
+    Tracks,
+    /// Stuck at this boundary.
+    Fixed(u32),
+}
+
+const NONCE_STEP: u32 = 0x1000;
 
 impl EzspFront {
     pub fn new(protocol: u8, key_table_size: u16) -> EzspFront {
@@ -98,6 +117,7 @@ impl EzspFront {
             custom_eui: None,
             custom_eui_pending: None,
             pending_frame_counter: None,
+            nonce: Nonce::Tracks,
             endpoints: Vec::new(),
         }
     }
@@ -273,7 +293,13 @@ impl EzspFront {
             Command::NetworkInit { .. } => {
                 if mesh.up {
                     status(fid::NETWORK_INIT, Status::invalid_call(v))
-                } else if mesh.network.is_some() {
+                } else if let Some(n) = mesh.network.as_mut() {
+                    let stored = match self.nonce {
+                        Nonce::Tracks => n.frame_counter & !(NONCE_STEP - 1),
+                        Nonce::Fixed(at) => at,
+                    };
+                    n.frame_counter = stored.saturating_add(NONCE_STEP);
+                    self.nonce = Nonce::Tracks;
                     mesh.up = true;
                     self.stack_status(mesh, Status::network_up(v));
                     status(fid::NETWORK_INIT, ok)
@@ -304,8 +330,12 @@ impl EzspFront {
                     network_key: security.network_key,
                     key_sequence: security.network_key_sequence,
                     tc_root: security.preconfigured_key,
-                    frame_counter: self.pending_frame_counter.take().unwrap_or(0),
+                    frame_counter: self.pending_frame_counter.unwrap_or(0),
                 });
+                self.nonce = match self.pending_frame_counter.take() {
+                    Some(at) => Nonce::Fixed(at & !(NONCE_STEP - 1)),
+                    None => Nonce::Tracks,
+                };
                 self.stack_status(mesh, Status::network_up(v));
                 status(fid::FORM_NETWORK, ok)
             }

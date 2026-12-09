@@ -185,11 +185,16 @@ impl Backup {
         serde_json::to_string_pretty(self).unwrap_or_default()
     }
 
-    /// The frame counter a restored coordinator should start from.
+    /// The frame counter a restored coordinator should start from: past the
+    /// margin, on a 4096 boundary. EmberZNet keeps the counter in 4096 steps
+    /// and stores one given by `setValue` rounded down, so only a boundary
+    /// survives its resets exactly.
     pub fn restore_frame_counter(&self) -> u32 {
         self.network_key
             .frame_counter
             .saturating_add(RESTORE_FRAME_COUNTER_MARGIN)
+            .checked_next_multiple_of(0x1000)
+            .unwrap_or(!0xFFF)
     }
 }
 
@@ -278,7 +283,7 @@ mod tests {
         assert_eq!(Backup::from_json(&json).unwrap(), backup);
         assert_eq!(
             backup.restore_frame_counter(),
-            4242 + RESTORE_FRAME_COUNTER_MARGIN
+            (4242 + RESTORE_FRAME_COUNTER_MARGIN).next_multiple_of(0x1000)
         );
         let bad = json.replace("\"channel\": 15", "\"channel\": 30");
         assert_eq!(Backup::from_json(&bad), Err(BackupError::Channel(30)));

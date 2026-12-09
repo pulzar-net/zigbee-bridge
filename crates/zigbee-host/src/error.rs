@@ -19,9 +19,11 @@ pub enum HostError {
     /// take it.
     #[error("cannot restore: {0}")]
     RestoreRefused(String),
-    /// The coordinator's IEEE address was written; the NCP must be power
-    /// cycled (or the host restarted) before the restore can finish.
-    #[error("coordinator IEEE address written; restart to finish the restore")]
+    /// The NCP must reset (start again on a new connection, as a restarted
+    /// host does) before the restore can finish: after EmberZNet takes the
+    /// backup's IEEE address, and once more after it forms the restored
+    /// network, so the frame counter survives its resets.
+    #[error("the NCP must restart to finish the restore")]
     RestartRequired,
     /// No such device.
     #[error("unknown device {0}")]

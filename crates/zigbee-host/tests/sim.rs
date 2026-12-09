@@ -451,7 +451,7 @@ async fn restores_a_backup_onto_a_new_ncp() {
             .unwrap_err();
             assert!(matches!(err, HostError::RestartRequired), "{err}");
         }
-        let (host, mut rx) = start(
+        let (host, mut rx) = start_through_restarts(
             &new,
             ncp,
             StartMode::Restore(Box::new(backup.clone())),
@@ -800,6 +800,64 @@ async fn upgrades_device_firmware_over_the_air() {
     }
 }
 
+/// Starts in `mode` again while the NCP asks for a restart, as a host does.
+async fn start_through_restarts(
+    sim: &Simulator,
+    ncp: SimNcp,
+    mode: StartMode,
+    config: HostConfig,
+) -> Result<(Host<AnyAdapter>, UnboundedReceiver<HostEvent>), HostError> {
+    for _ in 0..2 {
+        match start(sim, ncp, mode.clone(), config.clone()).await {
+            Err(HostError::RestartRequired) => {}
+            other => return other,
+        }
+    }
+    start(sim, ncp, mode, config).await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_restored_network_keeps_its_frame_counter_across_resets() {
+    // Bench Opal, 9 Dec 2026: EmberZNet 7.4.5 resumed a restored network
+    // below frames it had sent, and its sleepy sensor dropped every reply.
+    for ncp in NCPS {
+        let dir = tempfile::tempdir().unwrap();
+        let old = sim(ncp, vec![]);
+        let settings = random_network(15).unwrap();
+        let normal = || StartMode::Normal {
+            settings: settings.clone(),
+            replace_other: false,
+        };
+        let (host, _rx) = start(&old, ncp, normal(), config(dir.path()))
+            .await
+            .unwrap();
+        let backup = host.backup().await.unwrap();
+        host.shutdown().await.unwrap();
+        drop(host);
+
+        let new = sim(ncp, vec![]);
+        let restore = StartMode::Restore(Box::new(backup.clone()));
+        let (host, _rx) = start_through_restarts(&new, ncp, restore, config(dir.path()))
+            .await
+            .unwrap_or_else(|e| panic!("{ncp:?}: {e}"));
+        // A few hours of coordinator traffic, past the next 4096 boundary.
+        new.advance_frame_counter(10_000);
+        let sent = new.snapshot().network.unwrap().frame_counter;
+        host.shutdown().await.unwrap();
+        drop(host);
+
+        let (host, _rx) = start(&new, ncp, normal(), config(dir.path()))
+            .await
+            .unwrap_or_else(|e| panic!("{ncp:?}: {e}"));
+        let resumed = new.snapshot().network.unwrap().frame_counter;
+        assert!(
+            resumed >= sent,
+            "{ncp:?}: resumed at {resumed}, sent {sent}"
+        );
+        host.shutdown().await.unwrap();
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn restores_a_backup_onto_another_coordinator_family() {
     let moves = [
@@ -843,10 +901,7 @@ async fn restores_a_backup_onto_another_coordinator_family() {
             ..SimConfig::default()
         });
         let mode = || StartMode::Restore(Box::new(backup.clone()));
-        let started = match start(&new, to, mode(), config(dir.path())).await {
-            Err(HostError::RestartRequired) => start(&new, to, mode(), config(dir.path())).await,
-            other => other,
-        };
+        let started = start_through_restarts(&new, to, mode(), config(dir.path())).await;
         let (host, mut rx) = started.unwrap_or_else(|e| panic!("{from:?} to {to:?}: {e}"));
         let outcome = wait_for(&mut rx, |e| match e {
             HostEvent::Started { outcome, .. } => Some(*outcome),
