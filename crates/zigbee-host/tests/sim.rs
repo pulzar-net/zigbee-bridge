@@ -1032,7 +1032,16 @@ async fn passes_a_device_library_its_own_frames() {
 
         let text = b"0t01 sa c4.zr.bb 01\r\n".to_vec();
         let short = vec![0x01];
-        for (profile, endpoint, payload) in [(PROFILE, EP, &text), (0x0104, 1, &short)] {
+        // A ZCL Read Attributes on the library's profile, to the host's own
+        // endpoint: the library's to answer, not the host's. Z-Stack names no
+        // profile on what it receives, so there it is endpoint 1's, HA.
+        let read = vec![0x00, 0x09, 0x00, 0x00, 0x00];
+        let mut frames = vec![(PROFILE, EP, &text), (0x0104, 1, &short)];
+        if matches!(ncp, SimNcp::Ezsp { .. }) {
+            frames.push((PROFILE, 1, &read));
+        }
+        let sent_before = sim.snapshot().received.len();
+        for (profile, endpoint, payload) in frames {
             sim.send_from(
                 PLUG,
                 Outgoing {
@@ -1057,6 +1066,12 @@ async fn passes_a_device_library_its_own_frames() {
             );
             assert_eq!(&frame, payload, "{ncp:?}");
         }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(
+            sim.snapshot().received.len(),
+            sent_before,
+            "the host answered a library's frame: {ncp:?}"
+        );
 
         // A reply echoing the device's own sequence number (07), which a
         // ZCL send would have overwritten.

@@ -56,8 +56,9 @@ pub struct HostConfig {
     /// How long to wait for a device's OTA query after notifying it.
     pub ota_query_timeout: Duration,
     /// Coordinator endpoints for device libraries, besides the host's own:
-    /// a manufacturer profile's. Frames to them go up as [`HostEvent::Frame`]
-    /// and nothing else; [`Host::send_raw`] sends from them.
+    /// a manufacturer profile's. Every frame on their profiles, to any
+    /// endpoint, goes up as [`HostEvent::Frame`] and nothing else;
+    /// [`Host::send_raw`] sends from them.
     pub endpoints: Vec<EndpointSpec>,
 }
 
@@ -1781,13 +1782,17 @@ impl<A: Adapter> Host<A> {
             return;
         }
 
-        // A frame to an endpoint registered for a device library
-        // (`HostConfig::endpoints`) is that library's: it goes up as it came,
-        // and the host neither parses nor answers it, ZCL-shaped or not.
-        let foreign = self.inner.config.endpoints.iter().any(|e| {
-            e.profile == aps.profile
-                && (e.endpoint == aps.destination_endpoint || aps.destination_endpoint == 0xFF)
-        });
+        // A frame on a device library's profile (`HostConfig::endpoints`)
+        // is that library's, whichever endpoint it was sent to: it goes up
+        // as it came, and the host neither parses nor answers it, ZCL-shaped
+        // or not. A library may send from endpoint 1, and the device answers
+        // there.
+        let foreign = self
+            .inner
+            .config
+            .endpoints
+            .iter()
+            .any(|e| e.profile == aps.profile);
         // Anything else that is not ZCL still goes up as a Frame event, for a
         // device library to decode; only ZCL goes further.
         let frame = if foreign {
