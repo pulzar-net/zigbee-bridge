@@ -34,8 +34,8 @@ pub mod znp_adapter;
 
 #[cfg(feature = "host")]
 pub use adapter::{
-    Adapter, AdapterEvent, AdapterInfo, Beacon, JoinPolicy, NetworkInfo, NetworkSettings,
-    StartMode, StartOutcome,
+    Adapter, AdapterEvent, AdapterInfo, Beacon, EndpointSpec, JoinPolicy, NetworkInfo,
+    NetworkSettings, StartMode, StartOutcome,
 };
 #[cfg(feature = "host")]
 pub use any_adapter::AnyAdapter;
@@ -50,7 +50,7 @@ pub use error::HostError;
 #[cfg(feature = "host")]
 pub use ezsp_adapter::{random_network, EzspAdapter};
 #[cfg(feature = "host")]
-pub use host::{FrameLink, Host, HostConfig, HostEvent, OtaOffer, RawZcl, HOST_ENDPOINT};
+pub use host::{FrameLink, Host, HostConfig, HostEvent, OtaOffer, RawAps, RawZcl, HOST_ENDPOINT};
 pub use probe::{NcpIdentity, NcpKind, ProbeError};
 #[cfg(feature = "host")]
 pub use znp_adapter::ZnpAdapter;

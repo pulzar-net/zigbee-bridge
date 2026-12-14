@@ -13,7 +13,8 @@ use zigbee_zcl::{Direction, Frame, FrameType, Value};
 use zigbee_zdo::{Body, Message, Neighbor};
 
 use crate::adapter::{
-    Adapter, AdapterEvent, AdapterInfo, Aps, JoinPolicy, NetworkInfo, StartMode, StartOutcome,
+    Adapter, AdapterEvent, AdapterInfo, Aps, EndpointSpec, JoinPolicy, NetworkInfo, StartMode,
+    StartOutcome,
 };
 use crate::backup::Backup;
 use crate::device::{Device, InterviewStage};
@@ -54,6 +55,10 @@ pub struct HostConfig {
     pub ota_dir: Option<PathBuf>,
     /// How long to wait for a device's OTA query after notifying it.
     pub ota_query_timeout: Duration,
+    /// Coordinator endpoints for device libraries, besides the host's own:
+    /// a manufacturer profile's. Frames to them go up as [`HostEvent::Frame`]
+    /// and nothing else; [`Host::send_raw`] sends from them.
+    pub endpoints: Vec<EndpointSpec>,
 }
 
 impl Default for HostConfig {
@@ -70,6 +75,7 @@ impl Default for HostConfig {
             max_in_flight: 8,
             ota_dir: None,
             ota_query_timeout: Duration::from_secs(60),
+            endpoints: Vec::new(),
         }
     }
 }
@@ -265,6 +271,24 @@ pub struct FrameLink {
     pub last_hop: NodeId,
 }
 
+/// An application payload for [`Host::send_raw`], sent exactly as given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawAps {
+    /// The device's endpoint.
+    pub endpoint: u8,
+    /// The host's endpoint to send from.
+    pub source_endpoint: u8,
+    /// Application profile.
+    pub profile: u16,
+    /// Cluster.
+    pub cluster: u16,
+    /// The payload. Not read as ZCL: a sequence number in it is the
+    /// caller's, which a reply to the device's own request has to echo.
+    pub payload: Vec<u8>,
+    /// How long to wait for the delivery report; the host's when `None`.
+    pub timeout: Option<Duration>,
+}
+
 /// A ZCL frame for [`Host::zcl_raw`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RawZcl {
@@ -410,6 +434,12 @@ impl<A: Adapter> Host<A> {
             Some(path) => store::load(path).map_err(|e| HostError::Io(e.to_string()))?,
             None => BTreeMap::new(),
         };
+        if !config.endpoints.is_empty() && !adapter.set_endpoints(config.endpoints.clone()) {
+            tracing::warn!(
+                kind = adapter.info().kind,
+                "this coordinator family cannot have extra endpoints yet: frames to them are lost"
+            );
+        }
         let (outcome, network) = adapter.start(mode).await?;
         tracing::info!(?outcome, ieee = %network.ieee, channel = network.channel, pan = format!("{:04x}", network.pan_id), "network up");
         let info = adapter.info();
@@ -620,6 +650,23 @@ impl<A: Adapter> Host<A> {
             Ok(Err(_)) => Err(HostError::Stopped),
             Err(_) => Err(HostError::Timeout(nwk)),
         }
+    }
+
+    /// Send an application payload to a device untouched, for a profile
+    /// whose frames are not ZCL or whose sequence numbers are not the
+    /// host's. Returns once the coordinator reports it delivered (an APS
+    /// ack), or the delivery failure.
+    pub async fn send_raw(&self, ieee: Ieee, request: RawAps) -> Result<(), HostError> {
+        let nwk = self.nwk_of(ieee)?;
+        let aps = Aps {
+            profile: request.profile,
+            cluster: request.cluster,
+            source_endpoint: request.source_endpoint,
+            destination_endpoint: request.endpoint,
+        };
+        let timeout = request.timeout.unwrap_or_else(|| self.timeout_for(nwk));
+        self.send_confirmed(nwk, aps, request.payload, timeout)
+            .await
     }
 
     /// Send a ZCL frame given as bytes, for a caller that builds frames
@@ -1734,21 +1781,33 @@ impl<A: Adapter> Host<A> {
             return;
         }
 
-        let frame = match Frame::parse(&payload) {
-            Ok(f) => f,
-            Err(e) => {
-                tracing::debug!(source, cluster = aps.cluster, error = %e, "dropping malformed ZCL frame");
-                return;
-            }
+        // A frame to an endpoint registered for a device library
+        // (`HostConfig::endpoints`) is that library's: it goes up as it came,
+        // and the host neither parses nor answers it, ZCL-shaped or not.
+        let foreign = self.inner.config.endpoints.iter().any(|e| {
+            e.profile == aps.profile
+                && (e.endpoint == aps.destination_endpoint || aps.destination_endpoint == 0xFF)
+        });
+        // Anything else that is not ZCL still goes up as a Frame event, for a
+        // device library to decode; only ZCL goes further.
+        let frame = if foreign {
+            None
+        } else {
+            Frame::parse(&payload)
+                .map_err(|e| tracing::debug!(source, cluster = aps.cluster, error = %e, "not a ZCL frame"))
+                .ok()
         };
-        let key = WaitKey::Zcl {
+        let reply_key = frame.as_ref().map(|f| WaitKey::Zcl {
             nwk: source,
             cluster: aps.cluster,
-            seq: frame.header.seq,
-        };
-        let is_reply = lock(&self.inner.waiters).pending.contains_key(&key) && !broadcast;
+            seq: f.header.seq,
+        });
+        let is_reply = !broadcast
+            && reply_key.is_some_and(|k| lock(&self.inner.waiters).pending.contains_key(&k));
         if is_reply {
-            self.resolve(key, Reply::Zcl(frame, payload));
+            if let (Some(key), Some(frame)) = (reply_key, frame) {
+                self.resolve(key, Reply::Zcl(frame, payload));
+            }
         } else if let Some(ieee) = known {
             let last_hop = self
                 .state()
@@ -1772,12 +1831,14 @@ impl<A: Adapter> Host<A> {
                 },
                 frame: payload,
             });
-            self.on_zcl(ieee, source, aps, broadcast, lqi, frame);
+            if let Some(frame) = frame {
+                self.on_zcl(ieee, source, aps, broadcast, lqi, frame);
+            }
         } else {
             tracing::debug!(
                 source = format!("{source:#06x}"),
                 cluster = aps.cluster,
-                "ZCL frame from an unknown device"
+                "frame from an unknown device"
             );
         }
         if let Some(ieee) = known {

@@ -99,6 +99,8 @@ pub(crate) struct Mesh {
     aps_seq: u8,
     /// Other networks in range.
     pub neighbors: Vec<crate::ncp::SimNeighbor>,
+    /// Every unicast a device received from the coordinator, in order.
+    pub received: Vec<(Ieee, Outgoing)>,
     pub sink: Option<mpsc::UnboundedSender<(Duration, Scheduled)>>,
 }
 
@@ -126,6 +128,7 @@ impl Mesh {
             next_nwk: 0x1A2B,
             aps_seq: 0,
             neighbors: Vec::new(),
+            received: Vec::new(),
             sink: None,
         }
     }
@@ -276,6 +279,7 @@ impl Mesh {
         let Some(joined) = self.joined.get_mut(&ieee) else {
             return false;
         };
+        self.received.push((ieee, out.clone()));
         let reaction = if out.profile == zigbee_zdo::PROFILE_ID && out.destination_endpoint == 0 {
             device.handle_zdo(
                 destination,

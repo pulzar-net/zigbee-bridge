@@ -6,8 +6,8 @@ use tokio::sync::mpsc;
 use zigbee_primitives::{Ieee, Key, NodeId};
 
 use crate::adapter::{
-    Adapter, AdapterEvent, AdapterInfo, Aps, Beacon, JoinPolicy, NetworkInfo, StartMode,
-    StartOutcome,
+    Adapter, AdapterEvent, AdapterInfo, Aps, Beacon, EndpointSpec, JoinPolicy, NetworkInfo,
+    StartMode, StartOutcome,
 };
 use crate::backup::Backup;
 use crate::deconz_adapter::DeconzAdapter;
@@ -130,5 +130,9 @@ impl Adapter for AnyAdapter {
 
     async fn energy_scan(&self, channel_mask: u32) -> Result<Vec<(u8, i8)>, HostError> {
         each!(self, a => a.energy_scan(channel_mask).await)
+    }
+
+    fn set_endpoints(&self, endpoints: Vec<EndpointSpec>) -> bool {
+        each!(self, a => a.set_endpoints(endpoints))
     }
 }

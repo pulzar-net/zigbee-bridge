@@ -29,8 +29,8 @@ use zigbee_znp::ids::{
 use zigbee_znp::{Indication, Request};
 
 use crate::adapter::{
-    Adapter, AdapterEvent, AdapterInfo, Aps, Beacon, JoinPolicy, NetworkInfo, NetworkSettings,
-    StartMode, StartOutcome,
+    Adapter, AdapterEvent, AdapterInfo, Aps, Beacon, EndpointSpec, JoinPolicy, NetworkInfo,
+    NetworkSettings, StartMode, StartOutcome,
 };
 use crate::backup::{
     self, Backup, BackupDevice, Internal, Metadata, NetworkKey, StackSpecific, ZstackSpecific,
@@ -70,6 +70,8 @@ struct Shared {
     commissioning: watch::Sender<Option<(u8, u8)>>,
     /// Registered endpoints and their profiles.
     endpoints: Mutex<HashMap<u8, u16>>,
+    /// Registered at each start besides endpoint 1 (`Adapter::set_endpoints`).
+    extra: Mutex<Vec<EndpointSpec>>,
     /// An energy scan waiting for its notify.
     scan: Mutex<Option<oneshot::Sender<ScanResult>>>,
     /// An active scan: beacons so far, and who waits for the end.
@@ -300,6 +302,7 @@ impl ZnpAdapter {
             resets: watch::channel(0).0,
             commissioning: watch::channel(None).0,
             endpoints: Mutex::new(HashMap::new()),
+            extra: Mutex::new(Vec::new()),
             scan: Mutex::new(None),
             discovery: Mutex::new(None),
         });
@@ -627,6 +630,17 @@ impl ZnpAdapter {
         })
         .await?;
         self.register_endpoint(1, HOME_AUTOMATION).await?;
+        let extra = self
+            .shared
+            .extra
+            .lock()
+            .map(|e| e.clone())
+            .unwrap_or_default();
+        for e in extra {
+            if let Err(err) = self.register_endpoint(e.endpoint, e.profile).await {
+                tracing::warn!(error = %err, endpoint = e.endpoint, "registering endpoint");
+            }
+        }
         self.ok(Request::SetAllowRejoinTcPolicy { allow: true })
             .await?;
         if let Some(dbm) = power {
@@ -660,6 +674,13 @@ enum SecMaterial {
 }
 
 impl Adapter for ZnpAdapter {
+    fn set_endpoints(&self, endpoints: Vec<EndpointSpec>) -> bool {
+        if let Ok(mut e) = self.shared.extra.lock() {
+            *e = endpoints;
+        }
+        true
+    }
+
     fn info(&self) -> AdapterInfo {
         let v = self.znp.version();
         AdapterInfo {

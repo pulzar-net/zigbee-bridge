@@ -30,8 +30,8 @@ use zigbee_ezsp::{ApsFrame, Callback, Command, Response, Status};
 use zigbee_primitives::{ExtPanId, Ieee, Key, NodeId};
 
 use crate::adapter::{
-    Adapter, AdapterEvent, AdapterInfo, Aps, Beacon, JoinPolicy, NetworkInfo, NetworkSettings,
-    StartMode, StartOutcome,
+    Adapter, AdapterEvent, AdapterInfo, Aps, Beacon, EndpointSpec, JoinPolicy, NetworkInfo,
+    NetworkSettings, StartMode, StartOutcome,
 };
 use crate::backup::{
     self, Backup, BackupDevice, EzspSpecific, Internal, LinkKey, Metadata, NetworkKey,
@@ -82,6 +82,8 @@ pub struct EzspAdapter {
     net: watch::Receiver<NetState>,
     scan: Arc<Mutex<Option<ScanCollector>>>,
     tag: AtomicU16,
+    /// Added after endpoint 1 at each start (`Adapter::set_endpoints`).
+    endpoints: Mutex<Vec<EndpointSpec>>,
 }
 
 impl std::fmt::Debug for EzspAdapter {
@@ -296,6 +298,7 @@ impl EzspAdapter {
                 net,
                 scan,
                 tag: AtomicU16::new(1),
+                endpoints: Mutex::new(Vec::new()),
             },
             rx,
         ))
@@ -390,6 +393,20 @@ impl EzspAdapter {
         if let Err(e) = self.ok(endpoint).await {
             // After a soft restart without a reset the endpoint exists.
             tracing::warn!(error = %e, "adding endpoint 1");
+        }
+        let extra = self.endpoints.lock().map(|e| e.clone()).unwrap_or_default();
+        for e in extra {
+            let command = Command::AddEndpoint {
+                endpoint: e.endpoint,
+                profile_id: e.profile,
+                device_id: e.device_id,
+                device_version: 0,
+                input_clusters: e.input_clusters,
+                output_clusters: e.output_clusters,
+            };
+            if let Err(err) = self.ok(command).await {
+                tracing::warn!(error = %err, endpoint = e.endpoint, "adding endpoint");
+            }
         }
         Ok(())
     }
@@ -760,6 +777,13 @@ fn random_key() -> Result<Key, HostError> {
 }
 
 impl Adapter for EzspAdapter {
+    fn set_endpoints(&self, endpoints: Vec<EndpointSpec>) -> bool {
+        if let Ok(mut e) = self.endpoints.lock() {
+            *e = endpoints;
+        }
+        true
+    }
+
     fn info(&self) -> AdapterInfo {
         let v = self.info.stack_version;
         AdapterInfo {

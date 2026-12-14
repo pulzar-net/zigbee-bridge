@@ -55,11 +55,18 @@ result to `AnyAdapter::connect` with the family, or let
 
 ## Raw frames for your own device library
 
-The host decodes the standard clusters, but it also hands you every ZCL
-frame exactly as received (`HostEvent::Frame`, with endpoints, profile,
-cluster, link quality and last hop), and sends frames you build
-(`Host::zcl_raw`, `Host::zdo_raw`) with its own sequence numbers. That is
-the hook for a device library with manufacturer-specific behavior.
+The host decodes the standard clusters, but it also hands you every
+application frame exactly as received, ZCL or not (`HostEvent::Frame`, with
+endpoints, profile, cluster, link quality and last hop), and sends frames you
+build (`Host::zcl_raw`, `Host::zdo_raw`) with its own sequence numbers. That
+is the hook for a device library with manufacturer-specific behavior.
+
+A library whose devices talk to the coordinator on a manufacturer profile
+names the endpoints it needs in `HostConfig::endpoints`. The host registers
+them on the coordinator at start (EmberZNet and Z-Stack; deCONZ cannot yet),
+passes up what arrives on them without reading it, and `Host::send_raw` sends
+from them byte for byte, so a reply can echo the device's own sequence
+number or carry a payload that is not ZCL at all.
 
 ## Features
 

@@ -120,6 +120,23 @@ pub struct Aps {
     pub destination_endpoint: u8,
 }
 
+/// An application endpoint on the coordinator besides the host's own (1,
+/// Home Automation): a manufacturer profile's, so that the NCP passes up what
+/// devices send to it. An NCP drops a frame for an endpoint it does not have.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EndpointSpec {
+    /// Endpoint number, 2 to 240.
+    pub endpoint: u8,
+    /// Application profile.
+    pub profile: u16,
+    /// Device id it describes itself with.
+    pub device_id: u16,
+    /// Server clusters.
+    pub input_clusters: Vec<u16>,
+    /// Client clusters.
+    pub output_clusters: Vec<u16>,
+}
+
 /// A network heard during an active scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Beacon {
@@ -282,4 +299,11 @@ pub trait Adapter: Send + Sync + 'static {
         &self,
         channel_mask: u32,
     ) -> impl Future<Output = Result<Vec<(u8, i8)>, HostError>> + Send;
+
+    /// Endpoints to register at the next [`Adapter::start`], besides the
+    /// host's own. False for an NCP family that cannot have them yet.
+    fn set_endpoints(&self, endpoints: Vec<EndpointSpec>) -> bool {
+        let _ = endpoints;
+        false
+    }
 }

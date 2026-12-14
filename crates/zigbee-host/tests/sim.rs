@@ -9,11 +9,11 @@ use zigbee_deconz::client::Deconz;
 use zigbee_deconz::ids::param;
 use zigbee_host::probe::NcpKind;
 use zigbee_host::{
-    random_network, AnyAdapter, Backup, DeconzAdapter, Host, HostConfig, HostError, HostEvent,
-    InterviewStage, JoinPolicy, NetworkSettings, StartMode, StartOutcome,
+    random_network, AnyAdapter, Backup, DeconzAdapter, EndpointSpec, Host, HostConfig, HostError,
+    HostEvent, InterviewStage, JoinPolicy, NetworkSettings, RawAps, StartMode, StartOutcome,
 };
 use zigbee_primitives::Ieee;
-use zigbee_sim::{SimConfig, SimDevice, SimNcp, Simulator};
+use zigbee_sim::{Outgoing, SimConfig, SimDevice, SimNcp, Simulator};
 use zigbee_zcl::{attr, cluster_id, Value};
 
 const TH: Ieee = Ieee(0x00124B0000000001);
@@ -991,5 +991,96 @@ async fn hears_other_networks_and_leaves_its_own() {
         assert!(host.devices().is_empty());
         let store = std::fs::read_to_string(dir.path().join("devices.json")).unwrap();
         assert!(!store.contains("00124b0000000003"), "{store}");
+    }
+}
+
+/// A device library's own profile: the coordinator has the endpoint it
+/// talks to, what the device sends there goes up exactly as sent (here text
+/// whose first bytes happen to parse as ZCL), anything else that is not ZCL
+/// goes up too, and a raw send reaches the device byte for byte.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn passes_a_device_library_its_own_frames() {
+    const PROFILE: u16 = 0xC25C;
+    const EP: u8 = 0xC5;
+    // deCONZ cannot have extra endpoints yet.
+    for ncp in &NCPS[..5] {
+        let ncp = *ncp;
+        let dir = tempfile::tempdir().unwrap();
+        let sim = sim(ncp, vec![SimDevice::plug(PLUG)]);
+        let config = HostConfig {
+            endpoints: vec![EndpointSpec {
+                endpoint: EP,
+                profile: PROFILE,
+                device_id: 0x0005,
+                input_clusters: vec![1],
+                output_clusters: vec![1],
+            }],
+            ..config(dir.path())
+        };
+        let mode = StartMode::Normal {
+            settings: random_network(15).unwrap(),
+            replace_other: false,
+        };
+        let (host, mut rx) = start(&sim, ncp, mode, config).await.unwrap();
+        assert!(sim.snapshot().endpoints.contains(&EP), "{ncp:?}");
+        host.permit_join(60, None).await.unwrap();
+        wait_for(&mut rx, |e| match e {
+            HostEvent::InterviewDone { device } if device.ieee == PLUG => Some(()),
+            _ => None,
+        })
+        .await;
+
+        let text = b"0t01 sa c4.zr.bb 01\r\n".to_vec();
+        let short = vec![0x01];
+        for (profile, endpoint, payload) in [(PROFILE, EP, &text), (0x0104, 1, &short)] {
+            sim.send_from(
+                PLUG,
+                Outgoing {
+                    profile,
+                    cluster: 1,
+                    source_endpoint: endpoint,
+                    destination_endpoint: endpoint,
+                    payload: payload.clone(),
+                },
+            );
+            let (link, frame) = wait_for(&mut rx, |e| match e {
+                HostEvent::Frame { ieee, link, frame } if *ieee == PLUG && link.cluster == 1 => {
+                    Some((*link, frame.clone()))
+                }
+                _ => None,
+            })
+            .await;
+            assert_eq!(
+                (link.profile, link.destination_endpoint),
+                (profile, endpoint),
+                "{ncp:?}"
+            );
+            assert_eq!(&frame, payload, "{ncp:?}");
+        }
+
+        // A reply echoing the device's own sequence number (07), which a
+        // ZCL send would have overwritten.
+        let reply = b"0s07 c4.zr.ok\r\n".to_vec();
+        host.send_raw(
+            PLUG,
+            RawAps {
+                endpoint: EP,
+                source_endpoint: EP,
+                profile: PROFILE,
+                cluster: 1,
+                payload: reply.clone(),
+                timeout: None,
+            },
+        )
+        .await
+        .unwrap();
+        let received = sim.snapshot().received;
+        let sent = received
+            .iter()
+            .rev()
+            .find(|(i, o)| *i == PLUG && o.profile == PROFILE)
+            .expect("the device got it");
+        assert_eq!(sent.1.payload, reply, "{ncp:?}");
+        assert_eq!(sent.1.destination_endpoint, EP);
     }
 }

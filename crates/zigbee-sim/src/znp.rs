@@ -230,6 +230,10 @@ impl ZnpFront {
         status::SUCCESS
     }
 
+    pub(crate) fn endpoints(&self) -> Vec<u8> {
+        self.endpoints.iter().map(|(e, _)| *e).collect()
+    }
+
     fn profile_of(&self, endpoint: u8) -> u16 {
         self.endpoints
             .iter()
