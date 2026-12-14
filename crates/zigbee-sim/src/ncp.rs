@@ -105,6 +105,10 @@ pub struct SimSnapshot {
     pub ias_enrolled: Vec<Ieee>,
     /// Firmware of the devices that take OTA upgrades.
     pub firmware: Vec<(Ieee, crate::device::SimFirmware)>,
+    /// Application endpoints the host registered (EZSP and ZNP).
+    pub endpoints: Vec<u8>,
+    /// Every unicast a device received from the coordinator, in order.
+    pub received: Vec<(Ieee, crate::device::Outgoing)>,
 }
 
 pub(crate) enum Front {
@@ -140,6 +144,14 @@ impl Front {
             Front::Ezsp(f) => f.key_table.values().copied().collect(),
             Front::Znp(f) => f.link_keys.iter().map(|(i, k)| (*i, *k)).collect(),
             Front::Deconz(f) => f.link_keys.iter().map(|(i, k)| (*i, *k)).collect(),
+        }
+    }
+
+    fn endpoints(&self) -> Vec<u8> {
+        match self {
+            Front::Ezsp(f) => f.endpoints.clone(),
+            Front::Znp(f) => f.endpoints(),
+            Front::Deconz(_) => Vec::new(),
         }
     }
 }
@@ -238,6 +250,8 @@ impl Simulator {
                 .iter()
                 .filter_map(|(i, d)| d.firmware.clone().map(|f| (*i, f)))
                 .collect(),
+            endpoints: s.front.endpoints(),
+            received: s.mesh.received.clone(),
         }
     }
 
