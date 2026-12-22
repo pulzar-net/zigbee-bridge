@@ -28,34 +28,33 @@
   "channels": {
     "bridgeState": {
       "address": "zigbee/bridge/state",
-      "description": "The bridge's availability, retained. `offline` is also the bridge's last will.",
       "messages": {
         "BridgeState": {
           "$ref": "#/components/messages/BridgeState"
         }
-      }
+      },
+      "description": "The bridge's availability, retained. `offline` is also the bridge's last will."
     },
     "bridgeInfo": {
       "address": "zigbee/bridge/info",
-      "description": "The bridge, its coordinator and its network, retained.",
       "messages": {
         "BridgeInfo": {
           "$ref": "#/components/messages/BridgeInfo"
         }
-      }
+      },
+      "description": "The bridge, its coordinator and its network, retained."
     },
     "bridgeDevices": {
       "address": "zigbee/bridge/devices",
-      "description": "Every device and its interview, retained.",
       "messages": {
         "BridgeDevices": {
           "$ref": "#/components/messages/BridgeDevices"
         }
-      }
+      },
+      "description": "Every device and its interview, retained."
     },
     "bridgeEvent": {
       "address": "zigbee/bridge/event",
-      "description": "Joins, announcements, departures, removals, interviews, firmware updates and channel changes, as they happen. `type` names the event and `data` holds it.",
       "messages": {
         "PermitJoin": {
           "$ref": "#/components/messages/PermitJoin"
@@ -87,11 +86,11 @@
         "ChannelChanged": {
           "$ref": "#/components/messages/ChannelChanged"
         }
-      }
+      },
+      "description": "Joins, announcements, departures, removals, interviews, firmware updates and channel changes, as they happen. `type` names the event and `data` holds it."
     },
     "deviceState": {
       "address": "zigbee/{device}",
-      "description": "A device's readings, merged as they arrive. Retained unless `mqtt.retain_state` is off. An empty retained message clears it when the device leaves or is renamed.",
       "messages": {
         "DeviceState": {
           "$ref": "#/components/messages/DeviceState"
@@ -105,11 +104,11 @@
             "0x00124b0001020304"
           ]
         }
-      }
+      },
+      "description": "A device's readings, merged as they arrive. Retained unless `mqtt.retain_state` is off. An empty retained message clears it when the device leaves or is renamed."
     },
     "deviceSet": {
       "address": "zigbee/{device}/set",
-      "description": "Commands for a device: switch it, dim it, set its color temperature.",
       "messages": {
         "SetRequest": {
           "$ref": "#/components/messages/SetRequest"
@@ -123,11 +122,11 @@
             "0x00124b0001020304"
           ]
         }
-      }
+      },
+      "description": "Commands for a device: switch it, dim it, set its color temperature."
     },
     "deviceReport": {
       "address": "zigbee/{device}/report",
-      "description": "Every attribute report the device sends, raw, by cluster and attribute name.",
       "messages": {
         "AttributeReport": {
           "$ref": "#/components/messages/AttributeReport"
@@ -141,11 +140,11 @@
             "0x00124b0001020304"
           ]
         }
-      }
+      },
+      "description": "Every attribute report the device sends, raw, by cluster and attribute name."
     },
     "deviceAction": {
       "address": "zigbee/{device}/action",
-      "description": "Cluster commands the device sends: button presses, scene recalls, alarms.",
       "messages": {
         "DeviceAction": {
           "$ref": "#/components/messages/DeviceAction"
@@ -159,245 +158,245 @@
             "0x00124b0001020304"
           ]
         }
-      }
+      },
+      "description": "Cluster commands the device sends: button presses, scene recalls, alarms."
     },
     "permitJoinRequest": {
       "address": "zigbee/bridge/request/permit_join",
-      "description": "Open or close joining.",
       "messages": {
         "PermitJoinRequest": {
           "$ref": "#/components/messages/PermitJoinRequest"
         }
-      }
+      },
+      "description": "Open or close joining."
     },
     "permitJoinResponse": {
       "address": "zigbee/bridge/response/permit_join",
-      "description": "The answer to `permit_join`.",
       "messages": {
         "PermitJoinResponse": {
           "$ref": "#/components/messages/PermitJoinResponse"
         }
-      }
+      },
+      "description": "The answer to `permit_join`."
     },
     "removeRequest": {
       "address": "zigbee/bridge/request/remove",
-      "description": "Remove a device from the network.",
       "messages": {
         "RemoveRequest": {
           "$ref": "#/components/messages/RemoveRequest"
         }
-      }
+      },
+      "description": "Remove a device from the network."
     },
     "removeResponse": {
       "address": "zigbee/bridge/response/remove",
-      "description": "The answer to `remove`.",
       "messages": {
         "RemoveResponse": {
           "$ref": "#/components/messages/RemoveResponse"
         }
-      }
+      },
+      "description": "The answer to `remove`."
     },
     "renameRequest": {
       "address": "zigbee/bridge/request/rename",
-      "description": "Rename a device. Its topics move to the new name; its readings stay.",
       "messages": {
         "RenameRequest": {
           "$ref": "#/components/messages/RenameRequest"
         }
-      }
+      },
+      "description": "Rename a device. Its topics move to the new name; its readings stay."
     },
     "renameResponse": {
       "address": "zigbee/bridge/response/rename",
-      "description": "The answer to `rename`.",
       "messages": {
         "RenameResponse": {
           "$ref": "#/components/messages/RenameResponse"
         }
-      }
+      },
+      "description": "The answer to `rename`."
     },
     "installCodeRequest": {
       "address": "zigbee/bridge/request/install_code",
-      "description": "Let a device join with its install code.",
       "messages": {
         "InstallCodeRequest": {
           "$ref": "#/components/messages/InstallCodeRequest"
         }
-      }
+      },
+      "description": "Let a device join with its install code."
     },
     "installCodeResponse": {
       "address": "zigbee/bridge/response/install_code",
-      "description": "The answer to `install_code`.",
       "messages": {
         "InstallCodeResponse": {
           "$ref": "#/components/messages/InstallCodeResponse"
         }
-      }
+      },
+      "description": "The answer to `install_code`."
     },
     "interviewRequest": {
       "address": "zigbee/bridge/request/interview",
-      "description": "Interview a device again.",
       "messages": {
         "InterviewRequest": {
           "$ref": "#/components/messages/InterviewRequest"
         }
-      }
+      },
+      "description": "Interview a device again."
     },
     "interviewResponse": {
       "address": "zigbee/bridge/response/interview",
-      "description": "The answer to `interview`.",
       "messages": {
         "InterviewResponse": {
           "$ref": "#/components/messages/InterviewResponse"
         }
-      }
+      },
+      "description": "The answer to `interview`."
     },
     "backupRequest": {
       "address": "zigbee/bridge/request/backup",
-      "description": "Write a backup of the network to the data directory. The backup holds the network key, so it is never published.",
       "messages": {
         "BackupRequest": {
           "$ref": "#/components/messages/BackupRequest"
         }
-      }
+      },
+      "description": "Write a backup of the network to the data directory. The backup holds the network key, so it is never published."
     },
     "backupResponse": {
       "address": "zigbee/bridge/response/backup",
-      "description": "The answer to `backup`.",
       "messages": {
         "BackupResponse": {
           "$ref": "#/components/messages/BackupResponse"
         }
-      }
+      },
+      "description": "The answer to `backup`."
     },
     "topologyRequest": {
       "address": "zigbee/bridge/request/topology",
-      "description": "The network's links as the bridge knows them.",
       "messages": {
         "TopologyRequest": {
           "$ref": "#/components/messages/TopologyRequest"
         }
-      }
+      },
+      "description": "The network's links as the bridge knows them."
     },
     "topologyResponse": {
       "address": "zigbee/bridge/response/topology",
-      "description": "The answer to `topology`.",
       "messages": {
         "TopologyResponse": {
           "$ref": "#/components/messages/TopologyResponse"
         }
-      }
+      },
+      "description": "The answer to `topology`."
     },
     "scanNeighborsRequest": {
       "address": "zigbee/bridge/request/scan_neighbors",
-      "description": "Read a router's neighbor table.",
       "messages": {
         "ScanNeighborsRequest": {
           "$ref": "#/components/messages/ScanNeighborsRequest"
         }
-      }
+      },
+      "description": "Read a router's neighbor table."
     },
     "scanNeighborsResponse": {
       "address": "zigbee/bridge/response/scan_neighbors",
-      "description": "The answer to `scan_neighbors`.",
       "messages": {
         "ScanNeighborsResponse": {
           "$ref": "#/components/messages/ScanNeighborsResponse"
         }
-      }
+      },
+      "description": "The answer to `scan_neighbors`."
     },
     "otaCheckRequest": {
       "address": "zigbee/bridge/request/ota_check",
-      "description": "Check a device for a firmware update. A sleepy device answers when it next wakes.",
       "messages": {
         "OtaCheckRequest": {
           "$ref": "#/components/messages/OtaCheckRequest"
         }
-      }
+      },
+      "description": "Check a device for a firmware update. A sleepy device answers when it next wakes."
     },
     "otaCheckResponse": {
       "address": "zigbee/bridge/response/ota_check",
-      "description": "The answer to `ota_check`.",
       "messages": {
         "OtaCheckResponse": {
           "$ref": "#/components/messages/OtaCheckResponse"
         }
-      }
+      },
+      "description": "The answer to `ota_check`."
     },
     "otaUpdateRequest": {
       "address": "zigbee/bridge/request/ota_update",
-      "description": "Update a device's firmware from the OTA directory.",
       "messages": {
         "OtaUpdateRequest": {
           "$ref": "#/components/messages/OtaUpdateRequest"
         }
-      }
+      },
+      "description": "Update a device's firmware from the OTA directory."
     },
     "otaUpdateResponse": {
       "address": "zigbee/bridge/response/ota_update",
-      "description": "The answer to `ota_update`, once the device starts the download.",
       "messages": {
         "OtaUpdateResponse": {
           "$ref": "#/components/messages/OtaUpdateResponse"
         }
-      }
+      },
+      "description": "The answer to `ota_update`, once the device starts the download."
     },
     "changeChannelRequest": {
       "address": "zigbee/bridge/request/change_channel",
-      "description": "Move the network to another channel without pairing again.",
       "messages": {
         "ChangeChannelRequest": {
           "$ref": "#/components/messages/ChangeChannelRequest"
         }
-      }
+      },
+      "description": "Move the network to another channel without pairing again."
     },
     "changeChannelResponse": {
       "address": "zigbee/bridge/response/change_channel",
-      "description": "The answer to `change_channel`.",
       "messages": {
         "ChangeChannelResponse": {
           "$ref": "#/components/messages/ChangeChannelResponse"
         }
-      }
+      },
+      "description": "The answer to `change_channel`."
     },
     "energyScanRequest": {
       "address": "zigbee/bridge/request/energy_scan",
-      "description": "Measure the noise on every channel.",
       "messages": {
         "EnergyScanRequest": {
           "$ref": "#/components/messages/EnergyScanRequest"
         }
-      }
+      },
+      "description": "Measure the noise on every channel."
     },
     "energyScanResponse": {
       "address": "zigbee/bridge/response/energy_scan",
-      "description": "The answer to `energy_scan`.",
       "messages": {
         "EnergyScanResponse": {
           "$ref": "#/components/messages/EnergyScanResponse"
         }
-      }
+      },
+      "description": "The answer to `energy_scan`."
     },
     "devicesRequest": {
       "address": "zigbee/bridge/request/devices",
-      "description": "Publish `zigbee/bridge/devices` again.",
       "messages": {
         "DevicesRequest": {
           "$ref": "#/components/messages/DevicesRequest"
         }
-      }
+      },
+      "description": "Publish `zigbee/bridge/devices` again."
     },
     "devicesResponse": {
       "address": "zigbee/bridge/response/devices",
-      "description": "The answer to `devices`.",
       "messages": {
         "DevicesResponse": {
           "$ref": "#/components/messages/DevicesResponse"
         }
-      }
+      },
+      "description": "The answer to `devices`."
     },
     "homeAssistantDiscovery": {
       "address": "homeassistant/{component}/{node_id}/{object_id}/config",
-      "description": "Home Assistant MQTT discovery: one retained config per entity, sent when a device finishes its interview, when it is renamed, and when Home Assistant comes online. An empty retained message removes an entity. Only with `homeassistant.enabled`.",
       "messages": {
         "DiscoveryConfig": {
           "$ref": "#/components/messages/DiscoveryConfig"
@@ -426,16 +425,17 @@
             "linkquality"
           ]
         }
-      }
+      },
+      "description": "Home Assistant MQTT discovery: one retained config per entity, sent when a device finishes its interview, when it is renamed, and when Home Assistant comes online. An empty retained message removes an entity. Only with `homeassistant.enabled`."
     },
     "homeAssistantStatus": {
       "address": "homeassistant/status",
-      "description": "Home Assistant's birth and last will (`homeassistant.status_topic`). When it says `online`, the bridge publishes discovery again.",
       "messages": {
         "HomeAssistantStatus": {
           "$ref": "#/components/messages/HomeAssistantStatus"
         }
-      }
+      },
+      "description": "Home Assistant's birth and last will (`homeassistant.status_topic`). When it says `online`, the bridge publishes discovery again."
     }
   },
   "operations": {
@@ -445,7 +445,6 @@
         "$ref": "#/channels/bridgeState"
       },
       "summary": "The bridge is online or offline",
-      "description": "Published `online` on connecting and `offline` on stopping.",
       "messages": [
         {
           "$ref": "#/channels/bridgeState/messages/BridgeState"
@@ -456,7 +455,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published `online` on connecting and `offline` on stopping."
     },
     "publishBridgeInfo": {
       "action": "send",
@@ -464,7 +464,6 @@
         "$ref": "#/channels/bridgeInfo"
       },
       "summary": "The bridge's version, coordinator and network",
-      "description": "Published on connecting and whenever the coordinator, the network or the join state changes.",
       "messages": [
         {
           "$ref": "#/channels/bridgeInfo/messages/BridgeInfo"
@@ -475,7 +474,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published on connecting and whenever the coordinator, the network or the join state changes."
     },
     "publishBridgeDevices": {
       "action": "send",
@@ -483,7 +483,6 @@
         "$ref": "#/channels/bridgeDevices"
       },
       "summary": "Every device and its interview",
-      "description": "Published on connecting and whenever a device joins, leaves, is renamed or finishes its interview.",
       "messages": [
         {
           "$ref": "#/channels/bridgeDevices/messages/BridgeDevices"
@@ -494,7 +493,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published on connecting and whenever a device joins, leaves, is renamed or finishes its interview."
     },
     "publishBridgeEvent": {
       "action": "send",
@@ -502,7 +502,6 @@
         "$ref": "#/channels/bridgeEvent"
       },
       "summary": "Something happened in the network",
-      "description": "Published as each event happens.",
       "messages": [
         {
           "$ref": "#/channels/bridgeEvent/messages/PermitJoin"
@@ -540,7 +539,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published as each event happens."
     },
     "publishDeviceState": {
       "action": "send",
@@ -548,7 +548,6 @@
         "$ref": "#/channels/deviceState"
       },
       "summary": "A device's readings",
-      "description": "Published after each reading.",
       "messages": [
         {
           "$ref": "#/channels/deviceState/messages/DeviceState"
@@ -559,7 +558,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published after each reading."
     },
     "publishDeviceReport": {
       "action": "send",
@@ -567,7 +567,6 @@
         "$ref": "#/channels/deviceReport"
       },
       "summary": "An attribute report, raw",
-      "description": "Published for each attribute report.",
       "messages": [
         {
           "$ref": "#/channels/deviceReport/messages/AttributeReport"
@@ -578,7 +577,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published for each attribute report."
     },
     "publishDeviceAction": {
       "action": "send",
@@ -586,7 +586,6 @@
         "$ref": "#/channels/deviceAction"
       },
       "summary": "A command the device sent",
-      "description": "Published for each command the device sends.",
       "messages": [
         {
           "$ref": "#/channels/deviceAction/messages/DeviceAction"
@@ -597,7 +596,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published for each command the device sends."
     },
     "publishDiscovery": {
       "action": "send",
@@ -605,7 +605,6 @@
         "$ref": "#/channels/homeAssistantDiscovery"
       },
       "summary": "A Home Assistant entity",
-      "description": "Published per entity.",
       "messages": [
         {
           "$ref": "#/channels/homeAssistantDiscovery/messages/DiscoveryConfig"
@@ -616,7 +615,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published per entity."
     },
     "receiveDeviceSet": {
       "action": "receive",
@@ -624,7 +624,6 @@
         "$ref": "#/channels/deviceSet"
       },
       "summary": "Switch, dim or tune a device",
-      "description": "Any combination of keys in one message.",
       "messages": [
         {
           "$ref": "#/channels/deviceSet/messages/SetRequest"
@@ -634,7 +633,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Any combination of keys in one message."
     },
     "receiveHomeAssistantStatus": {
       "action": "receive",
@@ -642,7 +642,6 @@
         "$ref": "#/channels/homeAssistantStatus"
       },
       "summary": "Home Assistant started or stopped",
-      "description": "Read only with `homeassistant.enabled`.",
       "messages": [
         {
           "$ref": "#/channels/homeAssistantStatus/messages/HomeAssistantStatus"
@@ -652,7 +651,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read only with `homeassistant.enabled`."
     },
     "receivePermitJoin": {
       "action": "receive",
@@ -1121,6 +1121,7 @@
           "type": "object",
           "properties": {
             "state": {
+              "description": "`online` while the bridge runs, `offline` once it stops or its\nconnection drops.",
               "$ref": "#/components/schemas/Availability"
             }
           },
@@ -1145,9 +1146,11 @@
               "description": "The bridge's version."
             },
             "coordinator": {
+              "description": "The coordinator.",
               "$ref": "#/components/schemas/CoordinatorInfo"
             },
             "network": {
+              "description": "The Zigbee network.",
               "$ref": "#/components/schemas/NetworkInfo"
             },
             "permit_join": {
@@ -1859,9 +1862,11 @@
               }
             },
             "device": {
+              "description": "The device the entity belongs to.",
               "$ref": "#/components/schemas/DiscoveryDevice"
             },
             "origin": {
+              "description": "The bridge, as the entity's origin.",
               "$ref": "#/components/schemas/DiscoveryOrigin"
             },
             "schema": {
@@ -2044,6 +2049,9 @@
         "summary": "Home Assistant started or stopped",
         "contentType": "text/plain",
         "payload": {
+          "description": "Home Assistant's own availability, on its birth topic\n(`homeassistant.status_topic`, default `homeassistant/status`). When it\nsays `online`, the bridge publishes discovery again. Plain text, not\nJSON.",
+          "title": "HomeAssistantStatus",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "$ref": "#/components/schemas/HomeAssistantState"
         }
       },
@@ -2099,6 +2107,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2170,6 +2179,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2244,6 +2254,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2318,6 +2329,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2384,6 +2396,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2442,6 +2455,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2500,6 +2514,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2566,6 +2581,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2632,6 +2648,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2698,6 +2715,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2766,6 +2784,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2824,6 +2843,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -2882,6 +2902,7 @@
           "type": "object",
           "properties": {
             "status": {
+              "description": "`ok` or `error`.",
               "$ref": "#/components/schemas/Status"
             },
             "data": {
@@ -3067,6 +3088,7 @@
             ]
           },
           "interview": {
+            "description": "How far its interview got.",
             "$ref": "#/components/schemas/InterviewSummary"
           },
           "unique_link_key": {
@@ -3120,6 +3142,7 @@
         "type": "object",
         "properties": {
           "stage": {
+            "description": "The stage it is at, or `done`.",
             "$ref": "#/components/schemas/InterviewStage"
           },
           "done": {
@@ -3270,6 +3293,7 @@
                 "description": "From the Basic cluster."
               },
               "definition": {
+                "description": "The device, as on `bridge/devices`.",
                 "$ref": "#/components/schemas/DeviceSummary"
               }
             },
@@ -3292,6 +3316,7 @@
                 "description": "The device's IEEE address."
               },
               "stage": {
+                "description": "The stage that failed.",
                 "$ref": "#/components/schemas/InterviewStage"
               },
               "error": {
@@ -3585,6 +3610,7 @@
             "maximum": 127
           },
           "source": {
+            "description": "Where the bridge learned the link.",
             "$ref": "#/components/schemas/LinkSource"
           },
           "seen": {
